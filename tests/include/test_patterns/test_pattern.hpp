@@ -68,7 +68,7 @@ namespace pl::test {
         core::Evaluator *m_evaluator;
         Mode m_mode;
 
-        static inline std::map<std::string, TestPattern *> s_tests;
+        static /*inline*/ std::map<std::string, TestPattern *> s_tests;
     };
 
 }
