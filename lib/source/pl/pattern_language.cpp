@@ -34,11 +34,12 @@ namespace pl {
 
     PatternLanguage::PatternLanguage(const bool addLibStd) {
         this->m_internals = {
-            .preprocessor   = std::make_unique<core::Preprocessor>(),
-            .lexer          = std::make_unique<core::Lexer>(),
-            .parser         = std::make_unique<core::Parser>(),
-            .validator      = std::make_unique<core::Validator>(),
-            .evaluator      = std::make_unique<core::Evaluator>()
+            .preprocessor       = std::make_unique<core::Preprocessor>(),
+            .lexer              = std::make_unique<core::Lexer>(),
+            .parser             = std::make_unique<core::Parser>(),
+            .validator          = std::make_unique<core::Validator>(),
+            .validatorPipeline  = std::make_unique<core::ValidatorPipeline>(),
+            .evaluator          = std::make_unique<core::Evaluator>()
         };
 
         this->m_internals.evaluator->setRuntime(this);
@@ -154,6 +155,11 @@ namespace pl {
     }
 
     std::optional<std::vector<std::shared_ptr<core::ast::ASTNode>>> PatternLanguage::parseString(const std::string &code, const std::string &source) {
+        if (auto patternPath = std::fs::path(source); wolv::io::fs::exists(patternPath))
+            this->m_fileResolver.setCurrentPatternPath(patternPath);
+        else
+            this->m_fileResolver.setCurrentPatternPath({});
+
         auto tokens = this->preprocessString(code, source);
         if (!tokens.has_value() || tokens->empty())
             return std::nullopt;
@@ -162,7 +168,7 @@ namespace pl {
         this->m_internals.parser->setParserManager(&this->m_parserManager);
         auto [ast, parserErrors] = this->m_internals.parser->parse(tokens.value());
         if (!parserErrors.empty()) {
-            this->m_compileErrors.insert(m_compileErrors.end(), parserErrors.begin(), parserErrors.end());
+            std::ranges::move(parserErrors, std::back_inserter(m_compileErrors));
             parserErrors.clear();
         }
 
@@ -180,7 +186,13 @@ namespace pl {
             this->m_compileErrors.insert(m_compileErrors.end(), validatorErrors.begin(), validatorErrors.end());
             validatorErrors.clear();
         }
+        // TODO: delete the block above when ready
 
+        auto [_, validatorPipelineErrors] = this->m_internals.validatorPipeline->validate(ast.value());
+        if (!validatorPipelineErrors.empty()) {
+            std::ranges::move(validatorPipelineErrors, std::back_inserter(m_compileErrors));
+            validatorPipelineErrors.clear();
+        }
 
         this->m_internals.preprocessor->setStoredErrors(this->m_compileErrors);
 
@@ -338,7 +350,7 @@ namespace pl {
         return { exitCode, std::move(result) };
     }
 
-    api::Source* PatternLanguage::addVirtualSource(const std::string &code, const std::string &source, bool mainSource) const {
+    api::Source* PatternLanguage::addVirtualSource(const std::string &code, const std::string &source, bool mainSource) {
         return this->m_fileResolver.addVirtualFile(code, source, mainSource);
     }
 
@@ -348,7 +360,7 @@ namespace pl {
         const api::Source plSource(code, source);
         const auto result = m_internals.lexer->lex(&plSource);
         if (result.isOk()) {
-            const auto tokens = result.unwrap();
+            const auto& tokens = result.unwrap();
             for (auto it = tokens.begin(); it != tokens.end(); ++it) {
                 if (it->type == core::Token::Type::Directive && std::get<core::Token::Directive>(it->value) == core::Token::Directive::Pragma) {
                     ++it;
@@ -358,12 +370,20 @@ namespace pl {
                         if (string != nullptr) {
                             auto pragmaKey = *string;
                             ++it;
-                            if (it != tokens.end() && it->type == core::Token::Type::String) {
+
+                            if (it == tokens.end()) {
+                                break;
+                            }
+
+                            if (it->type == core::Token::Type::String) {
                                 literal = std::get<core::Token::Literal>(it->value);
                                 string = std::get_if<std::string>(&literal);
                                 if (string != nullptr) {
                                     pragmaValues.emplace(pragmaKey, *string);
                                 }
+                            } else {
+                                // rewind, so pragmas without argument (i.e. "once") don't skip over the next pragma.
+                                --it;
                             }
                         }
                     }
@@ -425,6 +445,22 @@ namespace pl {
 
     void PatternLanguage::setDataBaseAddress(u64 baseAddress) {
         this->m_dataBaseAddress = baseAddress;
+    }
+
+    void PatternLanguage::setStringEncodeDecode(std::shared_ptr<core::StringEncodeDecode> codec) {
+        this->m_internals.evaluator->setStringEncodeDecode(std::move(codec));
+    }
+
+    void PatternLanguage::setEncodingValidator(std::function<bool(const std::string&)> validator) {
+        this->m_internals.evaluator->setEncodingValidator(std::move(validator));
+    }
+
+    bool PatternLanguage::setDefaultEncoding(std::string encoding) {
+        return this->m_internals.evaluator->setDefaultEncoding(std::move(encoding));
+    }
+
+    void PatternLanguage::setOnDefaultEncodingChanged(std::function<void(const std::string&)> callback) {
+        this->m_internals.evaluator->setOnDefaultEncodingChanged(std::move(callback));
     }
 
     void PatternLanguage::setDataSize(u64 size) {
@@ -533,6 +569,13 @@ namespace pl {
         this->m_parserManager.setPatternLanguage(this);
     }
 
+    void PatternLanguage::clearFormatCaches() {
+        for (const auto &[section, patterns] : this->m_patterns) {
+            for (const auto &pattern : patterns)
+                pattern->clearFormatCache();
+        }
+    }
+
     void PatternLanguage::addFunction(const api::Namespace &ns, const std::string &name, api::FunctionParameterCount parameterCount, const api::FunctionCallback &func) {
         this->m_functions.emplace_back(ns, name, parameterCount, func, false);
     }
@@ -598,13 +641,13 @@ namespace pl {
             ptrn::Pattern* value = interval.value;
 
             auto parent = value->getParent();
-            while (parent != nullptr && dynamic_cast<const ptrn::PatternArrayStatic*>(parent->getParent()) == nullptr) {
+            while (parent != nullptr && dynamic_cast<const ptrn::PatternArrayStatic*>(parent) == nullptr) {
                 parent = parent->getParent();
             }
 
             // Handle static array members
             if (parent != nullptr) {
-                parent->setOffset(interval.interval.start - (value->getOffset() - parent->getOffset()));
+                value->setOffset(interval.interval.start);
                 parent->clearFormatCache();
                 value->clearFormatCache();
             }
@@ -636,5 +679,4 @@ namespace pl {
     const std::set<ptrn::Pattern*>& PatternLanguage::getPatternsWithAttribute(const std::string &attribute) const {
         return m_internals.evaluator->getPatternsWithAttribute(attribute);
     }
-
 }

@@ -13,6 +13,7 @@
 #include <pl/api.hpp>
 
 #include <pl/core/log_console.hpp>
+#include <pl/core/string_encode_decode.hpp>
 #include <pl/core/token.hpp>
 #include <pl/core/errors/error.hpp>
 #include <pl/core/resolver.hpp>
@@ -31,6 +32,7 @@ namespace pl {
         class Lexer;
         class Parser;
         class Validator;
+        class ValidatorPipeline;
         class Evaluator;
 
         namespace ast { class ASTNode; }
@@ -60,11 +62,12 @@ namespace pl {
         PatternLanguage(PatternLanguage &&other) noexcept;
 
         struct Internals {
-            std::unique_ptr<core::Preprocessor> preprocessor;
-            std::unique_ptr<core::Lexer>        lexer;
-            std::unique_ptr<core::Parser>       parser;
-            std::unique_ptr<core::Validator>    validator;
-            std::unique_ptr<core::Evaluator>    evaluator;
+            std::unique_ptr<core::Preprocessor>      preprocessor;
+            std::unique_ptr<core::Lexer>             lexer;
+            std::unique_ptr<core::Parser>            parser;
+            std::unique_ptr<core::Validator>         validator;
+            std::unique_ptr<core::ValidatorPipeline> validatorPipeline;
+            std::unique_ptr<core::Evaluator>         evaluator;
         };
 
         /**
@@ -119,7 +122,7 @@ namespace pl {
          * @param mainSource whether this is the main source (the one that gets executed first)
          * @return the source that was added or that already existed
          */
-        [[nodiscard]] api::Source* addVirtualSource(const std::string& code, const std::string& source, bool mainSource = false) const;
+        [[nodiscard]] api::Source* addVirtualSource(const std::string& code, const std::string& source, bool mainSource = false);
 
         /**
          * @brief Runs a minimal lexer and preprocess step on the code and returns key-value pairs of all pragmas that were set
@@ -148,6 +151,38 @@ namespace pl {
          * @param baseAddress Base address of the data source
          */
         void setDataBaseAddress(u64 baseAddress);
+
+        /**
+         * @brief Sets the text codec for string patterns
+         * @param codec Codec to set. Pass nullptr to go back to raw bytes.
+         */
+        void setStringEncodeDecode(std::shared_ptr<core::StringEncodeDecode> codec);
+
+        /**
+         * @brief Sets a host-supplied check for whether an encoding name means
+         * anything. #pragma encoding fails when this rejects its value.
+         * @param validator Called with a candidate encoding name. Pass nullptr
+         * (the default) to accept any name.
+         */
+        void setEncodingValidator(std::function<bool(const std::string&)> validator);
+
+        /**
+         * @brief Sets the default encoding a string pattern with no [[encoding]]
+         * attribute of its own resolves to
+         * @param encoding Encoding name to set. Empty lets the codec pick its own
+         * default.
+         * @return false when a validator set through the evaluator's
+         * setEncodingValidator() rejects `encoding`; the default encoding is left
+         * unchanged in that case.
+         */
+        bool setDefaultEncoding(std::string encoding);
+
+        /**
+         * @brief Sets a callback invoked whenever setDefaultEncoding() actually
+         * changes the default encoding, after it passes any validator
+         * @param callback Called with the new encoding name
+         */
+        void setOnDefaultEncodingChanged(std::function<void(const std::string&)> callback);
 
         /**
          * @brief Sets the size of the data source
@@ -293,6 +328,14 @@ namespace pl {
          * @brief Resets the runtime
          */
         void reset();
+
+        /**
+         * @brief Clears every placed pattern's cached display value, across every section.
+         * Call this after changing something a pattern's formatted value depends on
+         * without re-running the pattern, such as the host application's declared
+         * string encoding.
+         */
+        void clearFormatCaches();
 
         /**
          * @brief Checks whether the runtime is currently running

@@ -15,7 +15,8 @@ namespace pl::ptrn {
             for (const auto &member : other.m_members) {
                 auto copy = member->clone();
 
-                this->m_members.push_back(std::move(copy));
+                this->m_members.push_back(copy);
+                this->m_sortedMembers.push_back(std::move(copy));
             }
         }
 
@@ -36,6 +37,8 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::vector<std::shared_ptr<Pattern>> getSortedEntries() override {
+            if (this->m_sortedMembers.empty())
+                return this->getEntries();
             return this->m_sortedMembers;
         }
 
@@ -47,6 +50,7 @@ namespace pl::ptrn {
 
         void setEntries(const std::vector<std::shared_ptr<Pattern>> &entries) override {
             this->m_members.clear();
+            this->m_sortedMembers.clear();
 
             for (const auto &member : entries) {
                 addEntry(member);

@@ -8,6 +8,7 @@
 #include <pl/core/token.hpp>
 #include <pl/core/tokens.hpp>
 #include <wolv/utils/charconv.hpp>
+#include <wolv/utils/string.hpp>
 
 #include <lexertl/lookup.hpp>
 #include <lexertl/state_machine.hpp>
@@ -539,8 +540,299 @@ namespace pl::core {
         m_longestLineLength = std::max(len, m_longestLineLength);
         lineStart = results.second;
 
+<<<<<<< HEAD
         const auto &eop = tkn::Separator::EndOfProgram;
         m_tokens.emplace_back(eop.type, eop.value, location());
+=======
+    std::optional<Token> Lexer::parseMultiLineComment() {
+        auto location = this->location();
+        const auto begin = m_cursor;
+        std::string result;
+
+        m_cursor += 2;
+        while(true) {
+            hasTheLineEnded(peek(0));
+
+            if(peek(1) == '\x00') {
+                m_errorLength = 2;
+                error("Unexpected end of file while parsing multi line doc comment");
+                return std::nullopt;
+            }
+
+            if(peek(0) == '*' && peek(1) == '/') {
+                m_cursor += 2;
+                break;
+            }
+
+            result += m_sourceCode[m_cursor++];
+        }
+
+        return makeTokenAt(Literal::makeComment(false, result), location, m_cursor - begin);
+    }
+
+    std::optional<Token> Lexer::parseOperator() {
+        auto location = this->location();
+        const auto begin = m_cursor;
+        const auto operators = Token::Operators();
+        std::optional<Token> lastMatch = std::nullopt;
+
+        for (int i = 1; i <= Operator::maxOperatorLength; ++i) {
+            const auto view = std::string_view { &m_sourceCode[begin], static_cast<size_t>(i) };
+            if (auto operatorToken = operators.find(view); operatorToken != operators.end()) {
+                m_cursor++;
+                lastMatch = operatorToken->second;
+            }
+        }
+
+        return lastMatch ? makeTokenAt(lastMatch.value(), location, m_cursor - begin) : lastMatch;
+    }
+
+    std::optional<Token> Lexer::parseSeparator() {
+        auto location = this->location();
+        const auto begin = m_cursor;
+
+        if (const auto separatorToken = Token::Separators().find(m_sourceCode[m_cursor]);
+            separatorToken != Token::Separators().end()) {
+            m_cursor++;
+            return makeTokenAt(separatorToken->second, location, m_cursor - begin);
+            }
+
+        return std::nullopt;
+    }
+
+    std::optional<Token> Lexer::parseKeyword(const std::string_view &identifier) {
+        const auto keywords = Token::Keywords();
+        if (const auto keywordToken = keywords.find(identifier); keywordToken != keywords.end()) {
+            return makeToken(keywordToken->second, identifier.length());
+        }
+        return std::nullopt;
+    }
+
+    std::optional<Token> Lexer::parseType(const std::string_view &identifier) {
+        auto types = Token::Types();
+        if (const auto typeToken = types.find(identifier); typeToken != types.end()) {
+            return makeToken(typeToken->second, identifier.length());
+        }
+        return std::nullopt;
+    }
+
+    std::optional<Token> Lexer::parseNamedOperator(const std::string_view &identifier) {
+        auto operators = Token::Operators();
+        if (const auto operatorToken = operators.find(identifier); operatorToken != operators.end()) {
+            return makeToken(operatorToken->second, identifier.length());
+        }
+        return std::nullopt;
+    }
+
+    std::optional<Token> Lexer::parseConstant(const std::string_view &identifier) {
+        if (const auto constantToken = constants.find(identifier); constantToken != constants.end()) {
+            return makeToken(Literal::makeNumeric(constantToken->second), identifier.length());
+        }
+        return std::nullopt;
+    }
+
+    Token Lexer::makeToken(const Token &token, const size_t length) {
+        auto location = this->location();
+        location.length = length;
+        return { token.type, token.value, location };
+    }
+
+    Token Lexer::makeTokenAt(const Token &token, Location& location, const size_t length) {
+        location.length = length;
+        return { token.type, token.value, location };
+    }
+
+    void Lexer::addToken(const Token &token) {
+        m_tokens.emplace_back(token);
+    }
+
+    hlp::CompileResult<std::vector<Token>> Lexer::lex(const api::Source *source) {
+        this->m_sourceCode = source->content;
+        this->m_source = source;
+
+        this->reset();
+
+        const size_t end = this->m_sourceCode.size();
+
+        while (this->m_cursor < end) {
+            const char& c = this->m_sourceCode[this->m_cursor];
+
+            if (c == '\x00') {
+                m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
+                break; // end of string
+            }
+
+            if (std::isblank(c) || std::isspace(c)) {
+                hasTheLineEnded(c);
+                m_cursor++;
+                continue;
+            }
+
+            if(isIdentifierCharacter(c) && !std::isdigit(c)) {
+                size_t length = 0;
+                while (isIdentifierCharacter(peek(length))) {
+                    length++;
+                }
+
+                auto identifier = std::string_view { &m_sourceCode[m_cursor], length };
+
+                // process keywords, named operators and types
+                if (processToken(&Lexer::parseKeyword, identifier) ||
+                    processToken(&Lexer::parseNamedOperator, identifier) ||
+                    processToken(&Lexer::parseType, identifier) ||
+                    processToken(&Lexer::parseConstant, identifier)) {
+                    continue;
+                    }
+
+                // not a predefined token, so it must be an identifier
+                addToken(makeToken(Literal::makeIdentifier(std::string(identifier)), length));
+                this->m_cursor += length;
+
+                continue;
+            }
+
+            if(std::isdigit(c)) {
+                auto literal = &m_sourceCode[m_cursor];
+                size_t size = getIntegerLiteralLength(literal);
+
+                const auto integer = parseIntegerLiteral({ literal, size });
+
+                if(integer.has_value()) {
+                    addToken(makeToken(Literal::makeNumeric(integer.value()), size));
+                    this->m_cursor += size;
+                    continue;
+                }
+
+                this->m_cursor += size;
+                continue;
+            }
+
+            // comment cases
+            if(c == '/') {
+                const char category = peek(1);
+                char type = peek(2);
+                if(category == '/') {
+                    if(type == '/') {
+                        const auto token = parseOneLineDocComment();
+                        if(token.has_value()) {
+                            addToken(token.value());
+                        }
+                    } else {
+                        const auto token = parseOneLineComment();
+                        if(token.has_value()) {
+                            addToken(token.value());
+                        }
+                    }
+                    continue;
+                }
+                if(category == '*') {
+                    if (type != '!' && (type != '*' || peek(3) == '/' )) {
+                        const auto token = parseMultiLineComment();
+                        if(token.has_value())
+                            addToken(token.value());
+                        continue;
+                    }
+                    const auto token = parseMultiLineDocComment();
+                    if(token.has_value()) {
+                        addToken(token.value());
+                    }
+                    continue;
+                }
+            }
+
+            const auto operatorToken = parseOperator();
+            if (operatorToken.has_value()) {
+                addToken(operatorToken.value());
+                continue;
+            }
+
+            const auto separatorToken = parseSeparator();
+            if (separatorToken.has_value()) {
+                addToken(separatorToken.value());
+                continue;
+            }
+
+            if (c == '#' && (m_tokens.empty() ||  m_tokens.back().location.line < m_line)) {
+                size_t length = 1;
+                u32 line = m_line;
+                while (isIdentifierCharacter(peek(length)))
+                    length++;
+                auto directiveName = std::string_view{&m_sourceCode[m_cursor], length};
+
+                if (processToken(&Lexer::parseDirectiveName, directiveName)) {
+                    Token::Directive directive = get<Token::Directive>(m_tokens.back().value);
+                    if (m_line != line || directive == Token::Directive::Define || directive == Token::Directive::Undef ||
+                         peek(0) == 0  || directive == Token::Directive::IfDef  || directive == Token::Directive::IfNDef ||
+                         directive == Token::Directive::EndIf)
+                        continue;
+                    if (hasTheLineEnded(peek(0))) {
+                        m_cursor++;
+                        continue;
+                    }
+                    auto directiveValue = parseDirectiveValue();
+                    if (directiveValue.has_value()) {
+                        addToken(directiveValue.value());
+                        if (m_line != line || peek(0) == 0)
+                            continue;
+                        if (hasTheLineEnded(peek(0))) {
+                            m_cursor++;
+                            continue;
+                        }
+                        directiveValue = parseDirectiveArgument();
+                        if (directiveValue.has_value()) {
+                            addToken(directiveValue.value());
+                        }
+                    }
+                    continue;
+                }
+            }
+
+            // literals
+            if (c == '"') {
+                const auto string = parseStringLiteral();
+
+                if (string.has_value()) {
+                    addToken(string.value());
+                    continue;
+                }
+            } else if(c == '\'') {
+                auto location = this->location();
+                const auto begin = m_cursor;
+                m_cursor++; // skip opening '
+                const auto character = parseCharacter();
+
+                if (character.has_value()) {
+                    // A char holds one byte. \u and \U can give more.
+                    if (character->size() != 1) {
+                        m_errorLength = m_cursor - begin;
+                        error("A char holds one byte. Use a string for this code point");
+                        continue;
+                    }
+
+                    if(m_sourceCode[m_cursor] != '\'') {
+                        m_errorLength = 1;
+                        error("Expected closing '");
+                        continue;
+                    }
+
+                    m_cursor++; // skip closing '
+
+                    addToken(makeTokenAt(Literal::makeNumeric(character->front()), location, m_cursor - begin));
+                    continue;
+                }
+            } else {
+                m_errorLength = 1;
+                error("Unexpected character: {}", c);
+                m_cursor++;
+
+                break;
+            }
+
+            m_cursor++;
+        }
+        m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
+        addToken(makeToken(Separator::EndOfProgram, 0));
+>>>>>>> master
 
         return { m_tokens, collectErrors() };
     }
