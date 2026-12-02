@@ -45,6 +45,10 @@
 
 static pl::core::Evaluator s_evaluator;
 
+namespace pl::test {
+std::map<std::string, TestPattern*> TestPattern::s_tests;
+}
+
 std::array Tests = {
     TEST(Placement),
     TEST(Structs),
