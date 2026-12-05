@@ -5,7 +5,6 @@
 
 #include <pl/core/ast/ast_node_literal.hpp>
 #include <pl/core/ast/ast_node_builtin_type.hpp>
-#include <pl/core/ast/ast_node_type_decl.hpp>
 #include <pl/core/ast/ast_node_while_statement.hpp>
 
 #include <pl/patterns/pattern_padding.hpp>

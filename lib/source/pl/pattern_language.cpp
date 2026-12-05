@@ -16,7 +16,6 @@
 
 #include <wolv/io/fs.hpp>
 #include <wolv/io/file.hpp>
-#include <wolv/utils/string.hpp>
 
 namespace pl {
 

@@ -1,5 +1,4 @@
 #include <pl/core/token.hpp>
-#include <pl/core/log_console.hpp>
 
 #include <pl/patterns/pattern.hpp>
 

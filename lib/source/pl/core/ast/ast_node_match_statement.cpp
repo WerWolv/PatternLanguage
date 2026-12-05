@@ -4,7 +4,6 @@
 #include <pl/patterns/pattern.hpp>
 
 #include <pl/core/ast/ast_node_literal.hpp>
-#include <pl/core/ast/ast_node_mathematical_expression.hpp>
 
 namespace pl::core::ast {
 

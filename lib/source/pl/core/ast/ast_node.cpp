@@ -1,7 +1,6 @@
 #include <pl/core/ast/ast_node.hpp>
 
 #include <pl/core/evaluator.hpp>
-#include <pl/patterns/pattern.hpp>
 
 namespace pl::core::ast {
 
