@@ -12,13 +12,7 @@
 #include <pl/patterns/pattern_float.hpp>
 #include <pl/patterns/pattern_boolean.hpp>
 #include <pl/patterns/pattern_character.hpp>
-#include <pl/patterns/pattern_wide_character.hpp>
 #include <pl/patterns/pattern_string.hpp>
-#include <pl/patterns/pattern_wide_string.hpp>
-#include <pl/patterns/pattern_array_dynamic.hpp>
-#include <pl/patterns/pattern_array_static.hpp>
-#include <pl/patterns/pattern_struct.hpp>
-#include <pl/patterns/pattern_union.hpp>
 #include <pl/patterns/pattern_bitfield.hpp>
 #include <pl/patterns/pattern_padding.hpp>
 #include <ranges>
