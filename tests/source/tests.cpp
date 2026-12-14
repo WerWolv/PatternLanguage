@@ -42,6 +42,7 @@
 #include "test_patterns/test_pattern_section_statements.hpp"
 #include "test_patterns/test_pattern_in_variable_defaults.hpp"
 #include "test_patterns/test_pattern_set_entries_sorted_consistency.hpp"
+#include "test_patterns/test_pattern_string_encoding_regions.hpp"
 #include "test_patterns/test_pattern_allowed_redefinitions.hpp"
 
 static pl::core::Evaluator s_evaluator;
@@ -117,6 +118,7 @@ std::array Tests = {
     TEST(InVariableDefault),
     TEST(InVariableOverride),
     TEST(SetEntriesSortedConsistency),
+    TEST(StringEncodingRegions),
     TEST(VarRedeclarationFail),
 //    TEST(VarRedeclarationInFuncFail),
     TEST(ArrayVarRedeclarationFail),
