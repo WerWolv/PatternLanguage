@@ -73,6 +73,7 @@ set(AVAILABLE_TESTS
         InVariableDefault
         InVariableOverride
         SetEntriesSortedConsistency
+        FindSequence
         VarRedeclarationFail
         #VarRedeclarationInFuncFail
         ArrayVarRedeclarationFail

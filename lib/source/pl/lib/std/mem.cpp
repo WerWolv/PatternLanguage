@@ -48,10 +48,16 @@ namespace pl::lib::libstd::mem {
         std::vector<u8> bytes(std::max(sequence.size(), size_t(4 * 1024)) + sequence.size(), 0x00);
         for (u64 offset = offsetFrom; offset < offsetTo; offset += bytes.size() - sequence.size()) {
             const auto bytesToRead = std::min<std::size_t>(bytes.size(), offsetTo - offset);
+            if (bytesToRead < sequence.size())
+                break;
+
             ctx->readData(offset, bytes.data(), bytesToRead, section);
             ctx->handleAbort();
 
-            for (u64 i = 0; i < bytes.size() - sequence.size(); i += 1) {
+            // Only check positions where the whole sequence lies within the bytes that were just read.
+            // Positions from bytes.size() - sequence.size() onwards are checked by the next block.
+            const auto searchEnd = std::min<std::size_t>(bytes.size() - sequence.size(), bytesToRead - sequence.size() + 1);
+            for (u64 i = 0; i < searchEnd; i += 1) {
                 if (bytes[i] == sequence[0]) [[unlikely]] {
                     bool found = true;
                     for (u64 j = 1; j < sequence.size(); j++) {
