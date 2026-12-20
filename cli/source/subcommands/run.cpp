@@ -1,11 +1,8 @@
 #include <pl/pattern_language.hpp>
-#include <pl/formatters.hpp>
 #include <pl/cli/helpers/utils.hpp>
 #include <wolv/io/file.hpp>
 
 #include <CLI/CLI.hpp>
-#include <CLI/App.hpp>
-#include <fmt/format.h>
 
 namespace pl::cli::sub {
 

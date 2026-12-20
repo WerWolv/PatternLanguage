@@ -3,7 +3,6 @@
 #include <pl/core/evaluator.hpp>
 #include <pl/patterns/pattern.hpp>
 
-#include <pl/core/ast/ast_node_type_decl.hpp>
 #include <pl/core/ast/ast_node_literal.hpp>
 
 #include <pl/patterns/pattern_boolean.hpp>

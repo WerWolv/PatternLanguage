@@ -1,15 +1,9 @@
 #include <pl.hpp>
 
 #include <pl/core/token.hpp>
-#include <pl/core/log_console.hpp>
-#include <pl/core/evaluator.hpp>
-#include <pl/patterns/pattern.hpp>
 
-#include <vector>
 #include <string>
-#include <variant>
 
-#include <fmt/args.h>
 
 #include <wolv/utils/charconv.hpp>
 

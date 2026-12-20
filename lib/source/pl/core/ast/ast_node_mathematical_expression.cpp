@@ -6,7 +6,6 @@
 #include <pl/core/ast/ast_node_literal.hpp>
 #include <pl/helpers/concepts.hpp>
 
-#include <pl/patterns/pattern_enum.hpp>
 
 template<std::integral T>
 struct std::common_type<pl::u128, T> {

@@ -1,11 +1,8 @@
 #include <pl/core/preprocessor.hpp>
 
-#include <wolv/utils/string.hpp>
 
 #include <pl/pattern_language.hpp>
 #include <pl/core/lexer.hpp>
-#include <pl/core/tokens.hpp>
-#include <pl/core/parser.hpp>
 
 
 namespace pl::core {

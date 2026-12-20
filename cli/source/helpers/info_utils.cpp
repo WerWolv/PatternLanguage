@@ -1,7 +1,6 @@
 #include <pl/cli/helpers/info_utils.hpp>
 
 #include <wolv/utils/string.hpp>
-#include <wolv/io/file.hpp>
 
 namespace pl::cli {
 

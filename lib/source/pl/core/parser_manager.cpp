@@ -3,8 +3,6 @@
 #include <pl/core/preprocessor.hpp>
 #include <pl/core/validator.hpp>
 #include <pl/core/parser.hpp>
-#include <pl/core/lexer.hpp>
-#include <pl/core/ast/ast_node_lvalue_assignment.hpp>
 
 #include <wolv/utils/string.hpp>
 
