@@ -34,6 +34,7 @@
 #include "test_patterns/test_pattern_custom_builtin_type.hpp"
 #include "test_patterns/test_pattern_using.hpp"
 #include "test_patterns/test_pattern_heap_lifetime.hpp"
+#include "test_patterns/test_pattern_stale_pattern_count.hpp"
 #include "test_patterns/test_pattern_flattening.hpp"
 #include "test_patterns/test_pattern_language_semantics.hpp"
 #include "test_patterns/test_pattern_extended_semantics.hpp"
@@ -90,6 +91,7 @@ std::array Tests = {
     TEST(CustomBuiltinType),
     TEST(Using),
     TEST(HeapLifetime),
+    TEST(StalePatternCount),
     TEST(Flattening),
     TEST(ExpressionSemantics),
     TEST(ControlFlowSemantics),
