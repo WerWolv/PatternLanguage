@@ -31,6 +31,7 @@ set(AVAILABLE_TESTS
         RValues
         Namespaces
         Include
+        IncludeRecursion
         Import
         ExtraSemicolon
         Pointers
