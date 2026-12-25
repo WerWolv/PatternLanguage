@@ -1325,7 +1325,10 @@ namespace pl::core {
     }
 
     void Evaluator::patternDestroyed(ptrn::Pattern *pattern) {
-        this->m_currPatternCount -= 1;
+        // Patterns from a previous run can outlive the reset in evaluate(), so don't let the count wrap around
+        u64 count = this->m_currPatternCount;
+        while (count > 0 && !this->m_currPatternCount.compare_exchange_weak(count, count - 1)) {
+        }
 
         // Make sure we don't throw an error if we're already in an error state
         if (std::uncaught_exceptions() != 0)
