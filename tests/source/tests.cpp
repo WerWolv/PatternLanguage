@@ -73,6 +73,7 @@ std::array Tests = {
     TEST(RValues),
     TEST(Namespaces),
     TEST(Include),
+    TEST(IncludeRecursion),
     TEST(Import),
     TEST(ExtraSemicolon),
     TEST(Pointers),

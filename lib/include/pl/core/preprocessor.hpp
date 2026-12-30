@@ -174,6 +174,10 @@ namespace pl::core {
         api::Source* m_source = nullptr;
 
         bool m_onlyIncludeOnce = false;
+
+        constexpr static u32 MaxIncludeDepth = 100;
+        u32 m_includeDepth = 0;
+        bool m_includeDepthExceeded = false;
     };
 
 }

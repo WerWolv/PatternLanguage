@@ -37,6 +37,7 @@ namespace pl::core {
         this->m_statementHandlers = other.m_statementHandlers;
         this->m_keys = other.m_keys;
         this->m_initialized = false;
+        this->m_includeDepth = other.m_includeDepth + 1;
 
         // need to update, because old handler points to old `this`
         this->addPragmaHandler("once", [this](PatternLanguage&, const std::string &value) {
@@ -285,16 +286,29 @@ namespace pl::core {
             m_token++;
             return;
         }
+        const auto pathLocation = m_token->location;
         m_token++;
         // determine if we should include this file
         if (this->m_onceIncludedFiles.contains({resolved.value(),""}) ||
             this->m_onceImportedFiles.contains({resolved.value(),""}))
             return;
 
+        // A file that includes itself, directly or through other files, would otherwise recurse until the stack overflows.
+        // Once the limit is hit, skip all further includes so that files with several includes don't grow exponentially
+        if (this->m_includeDepthExceeded)
+            return;
+
+        if (this->m_includeDepth >= MaxIncludeDepth) {
+            this->m_includeDepthExceeded = true;
+            errorAtDesc(pathLocation, "#include nested too deeply.", "Check whether a file includes itself, either directly or through another file.");
+            return;
+        }
+
         Preprocessor preprocessor(*this);
         preprocessor.m_pragmas.clear();
 
         auto result = preprocessor.preprocess(m_runtime, resolved.value(), false);
+        this->m_includeDepthExceeded = preprocessor.m_includeDepthExceeded;
 
         if (result.hasErrs()) {
             for (auto &item: result.errs) {
@@ -540,6 +554,7 @@ namespace pl::core {
         this->m_onceImportedFiles.clear();
         this->m_keys.clear();
         this->m_onlyIncludeOnce = false;
+        this->m_includeDepthExceeded = false;
 
         this->m_defines.clear();
         this->m_pragmas.clear();

@@ -80,6 +80,23 @@ int runTests(int argc, char **argv) {
         fn c() {};
     )", "C");
 
+    // Include recursion tests
+    (void)runtime.addVirtualSource(R"(
+        #include <Loop>
+        #include <Loop>
+    )", "Loop");
+
+    (void)runtime.addVirtualSource(R"(
+        #ifndef GUARDED
+        #define GUARDED
+
+        #include <Guarded>
+
+        fn guarded() {};
+
+        #endif
+    )", "Guarded");
+
     // Imports test
     (void)runtime.addVirtualSource(R"(
         import IB;
