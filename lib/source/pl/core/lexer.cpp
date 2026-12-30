@@ -176,7 +176,7 @@ namespace pl::core {
             result += character.value();
         }
 
-        if (hasTheLineEnded(m_sourceCode[m_cursor]))
+        if (isEndOfLine(m_sourceCode[m_cursor]))
             m_cursor++;
 
         return makeTokenAt(Literal::makeString(result), location, result.size());
@@ -198,7 +198,7 @@ namespace pl::core {
             result += character.value();
         }
 
-        if (hasTheLineEnded(m_sourceCode[m_cursor]))
+        if (isEndOfLine(m_sourceCode[m_cursor]))
             m_cursor++;
 
         return makeTokenAt(Literal::makeString(result), location, result.size());
@@ -243,8 +243,8 @@ namespace pl::core {
         u8 base = 10;
 
         u128 value = 0;
-        if(literal[0] == '0') {
-            if(literal.size() == 1) {
+        if (literal[0] == '0') {
+            if (literal.size() == 1) {
                 return 0;
             }
             bool hasPrefix = true;
@@ -271,7 +271,7 @@ namespace pl::core {
         }
 
         for (const char c : literal) {
-            if(c == integerSeparator) continue;
+            if (c == integerSeparator) continue;
 
             if (!isIntegerCharacter(c, base)) {
                 m_errorLength = literal.size();
@@ -287,7 +287,7 @@ namespace pl::core {
     std::optional<double> Lexer::parseFloatingPoint(std::string_view literal, const char suffix) {
         const auto value = wolv::util::from_chars<double>(literal);
 
-        if(!value.has_value()) {
+        if (!value.has_value()) {
             m_errorLength = literal.size();
             error("Invalid float literal: {}", literal);
             return std::nullopt;
@@ -312,10 +312,10 @@ namespace pl::core {
                        || (!literal.starts_with("0x") && floatSuffix);
         const bool isUnsigned = unsignedSuffix;
 
-        if(isFloat) {
+        if (isFloat) {
 
             char suffix = 0;
-            if(floatSuffix) {
+            if (floatSuffix) {
                 // remove suffix
                 suffix = literal.back();
                 literal = literal.substr(0, literal.size() - 1);
@@ -323,23 +323,23 @@ namespace pl::core {
 
             auto floatingPoint = parseFloatingPoint(literal, suffix);
 
-            if(!floatingPoint.has_value()) return std::nullopt;
+            if (!floatingPoint.has_value()) return std::nullopt;
 
             return floatingPoint.value();
 
         }
 
-        if(unsignedSuffix) {
+        if (unsignedSuffix) {
             // remove suffix
             literal = literal.substr(0, literal.size() - 1);
         }
 
         const auto integer = parseInteger(literal);
 
-        if(!integer.has_value()) return std::nullopt;
+        if (!integer.has_value()) return std::nullopt;
 
         u128 value = integer.value();
-        if(isUnsigned) {
+        if (isUnsigned) {
             return value;
         }
 
@@ -352,13 +352,13 @@ namespace pl::core {
         m_cursor += 2;
 
         std::string result;
-        while(m_sourceCode[m_cursor] != '\n' && m_sourceCode[m_cursor] != '\r' && m_sourceCode[m_cursor] != '\0') {
+        while (m_sourceCode[m_cursor] != '\n' && m_sourceCode[m_cursor] != '\r' && m_sourceCode[m_cursor] != '\0') {
             result += m_sourceCode[m_cursor];
             m_cursor++;
         }
         auto len = m_cursor - begin;
 
-        if (hasTheLineEnded(m_sourceCode[m_cursor]))
+        if (isEndOfLine(m_sourceCode[m_cursor]))
             m_cursor++;
 
         return makeTokenAt(Literal::makeComment(true, result), location, len);
@@ -370,13 +370,13 @@ namespace pl::core {
         m_cursor += 3;
 
         std::string result;
-        while(m_sourceCode[m_cursor] != '\n' && m_sourceCode[m_cursor] != '\r' && m_sourceCode[m_cursor] != '\0') {
+        while (m_sourceCode[m_cursor] != '\n' && m_sourceCode[m_cursor] != '\r' && m_sourceCode[m_cursor] != '\0') {
             result += m_sourceCode[m_cursor];
             m_cursor++;
         }
         auto len = m_cursor - begin;
 
-        if (hasTheLineEnded(m_sourceCode[m_cursor]))
+        if (isEndOfLine(m_sourceCode[m_cursor]))
             m_cursor++;
 
         return makeTokenAt(Literal::makeDocComment(false, true, result), location, len);
@@ -389,16 +389,16 @@ namespace pl::core {
         std::string result;
 
         m_cursor += 3;
-        while(true) {
-            hasTheLineEnded(peek(0));
+        while (true) {
+            isEndOfLine(peek(0));
 
-            if(peek(1) == '\x00') {
+            if (peek(1) == '\x00') {
                 m_errorLength = 1;
                 error("Unexpected end of file while parsing multi line doc comment");
                 return std::nullopt;
             }
 
-            if(peek(0) == '*' && peek(1) == '/') {
+            if (peek(0) == '*' && peek(1) == '/') {
                 m_cursor += 2;
                 break;
             }
@@ -415,16 +415,16 @@ namespace pl::core {
         std::string result;
 
         m_cursor += 2;
-        while(true) {
-            hasTheLineEnded(peek(0));
+        while (true) {
+            isEndOfLine(peek(0));
 
-            if(peek(1) == '\x00') {
+            if (peek(1) == '\x00') {
                 m_errorLength = 2;
                 error("Unexpected end of file while parsing multi line doc comment");
                 return std::nullopt;
             }
 
-            if(peek(0) == '*' && peek(1) == '/') {
+            if (peek(0) == '*' && peek(1) == '/') {
                 m_cursor += 2;
                 break;
             }
@@ -438,7 +438,7 @@ namespace pl::core {
     std::optional<Token> Lexer::parseOperator() {
         auto location = this->location();
         const auto begin = m_cursor;
-        const auto operators = Token::Operators();
+        const auto &operators = Token::Operators();
         std::optional<Token> lastMatch = std::nullopt;
 
         for (int i = 1; i <= Operator::maxOperatorLength; ++i) {
@@ -466,7 +466,7 @@ namespace pl::core {
     }
 
     std::optional<Token> Lexer::parseKeyword(const std::string_view &identifier) {
-        const auto keywords = Token::Keywords();
+        const auto &keywords = Token::Keywords();
         if (const auto keywordToken = keywords.find(identifier); keywordToken != keywords.end()) {
             return makeToken(keywordToken->second, identifier.length());
         }
@@ -474,7 +474,7 @@ namespace pl::core {
     }
 
     std::optional<Token> Lexer::parseType(const std::string_view &identifier) {
-        auto types = Token::Types();
+        const auto &types = Token::Types();
         if (const auto typeToken = types.find(identifier); typeToken != types.end()) {
             return makeToken(typeToken->second, identifier.length());
         }
@@ -482,7 +482,7 @@ namespace pl::core {
     }
 
     std::optional<Token> Lexer::parseNamedOperator(const std::string_view &identifier) {
-        auto operators = Token::Operators();
+        const auto &operators = Token::Operators();
         if (const auto operatorToken = operators.find(identifier); operatorToken != operators.end()) {
             return makeToken(operatorToken->second, identifier.length());
         }
@@ -507,8 +507,18 @@ namespace pl::core {
         return { token.type, token.value, location };
     }
 
-    void Lexer::addToken(const Token &token) {
-        m_tokens.emplace_back(token);
+    void Lexer::addToken(Token token) {
+        m_tokens.emplace_back(std::move(token));
+    }
+
+    bool Lexer::isEndOfLine(char c) {
+        if (c == '\n') {
+            m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
+            m_line++;
+            m_lineBegin = m_cursor;
+            return true;
+        }
+        return false;
     }
 
     hlp::CompileResult<std::vector<Token>> Lexer::lex(const api::Source *source) {
@@ -516,6 +526,7 @@ namespace pl::core {
         this->m_source = source;
 
         this->reset();
+        this->m_tokens.reserve(this->m_sourceCode.size() / 4);
 
         const size_t end = this->m_sourceCode.size();
 
@@ -528,12 +539,12 @@ namespace pl::core {
             }
 
             if (std::isblank(c) || std::isspace(c)) {
-                hasTheLineEnded(c);
+                isEndOfLine(c);
                 m_cursor++;
                 continue;
             }
 
-            if(isIdentifierCharacter(c) && !std::isdigit(c)) {
+            if (isIdentifierCharacter(c) && !std::isdigit(c)) {
                 size_t length = 0;
                 while (isIdentifierCharacter(peek(length))) {
                     length++;
@@ -547,7 +558,7 @@ namespace pl::core {
                     processToken(&Lexer::parseType, identifier) ||
                     processToken(&Lexer::parseConstant, identifier)) {
                     continue;
-                    }
+                }
 
                 // not a predefined token, so it must be an identifier
                 addToken(makeToken(Literal::makeIdentifier(std::string(identifier)), length));
@@ -556,13 +567,13 @@ namespace pl::core {
                 continue;
             }
 
-            if(std::isdigit(c)) {
-                auto literal = &m_sourceCode[m_cursor];
+            if (std::isdigit(c)) {
+                auto literal = std::string_view(m_sourceCode).substr(m_cursor);
                 size_t size = getIntegerLiteralLength(literal);
 
-                const auto integer = parseIntegerLiteral({ literal, size });
+                const auto integer = parseIntegerLiteral(literal.substr(0, size));
 
-                if(integer.has_value()) {
+                if (integer.has_value()) {
                     addToken(makeToken(Literal::makeNumeric(integer.value()), size));
                     this->m_cursor += size;
                     continue;
@@ -572,48 +583,45 @@ namespace pl::core {
                 continue;
             }
 
-            // comment cases
-            if(c == '/') {
+            // Comment cases
+            if (c == '/') {
                 const char category = peek(1);
-                char type = peek(2);
-                if(category == '/') {
-                    if(type == '/') {
-                        const auto token = parseOneLineDocComment();
-                        if(token.has_value()) {
-                            addToken(token.value());
+                const char type = peek(2);
+                if (category == '/') {
+                    if (type == '/') {
+                        if (auto token = parseOneLineDocComment(); token.has_value()) {
+                            addToken(std::move(token.value()));
                         }
                     } else {
-                        const auto token = parseOneLineComment();
-                        if(token.has_value()) {
-                            addToken(token.value());
+                        if (auto token = parseOneLineComment(); token.has_value()) {
+                            addToken(std::move(token.value()));
                         }
                     }
                     continue;
                 }
-                if(category == '*') {
+                if (category == '*') {
                     if (type != '!' && (type != '*' || peek(3) == '/' )) {
-                        const auto token = parseMultiLineComment();
-                        if(token.has_value())
-                            addToken(token.value());
+                        if (auto token = parseMultiLineComment(); token.has_value()) {
+                            addToken(std::move(token.value()));
+                        }
+
                         continue;
                     }
-                    const auto token = parseMultiLineDocComment();
-                    if(token.has_value()) {
-                        addToken(token.value());
+
+                    if (auto token = parseMultiLineDocComment(); token.has_value()) {
+                        addToken(std::move(token.value()));
                     }
                     continue;
                 }
             }
 
-            const auto operatorToken = parseOperator();
-            if (operatorToken.has_value()) {
-                addToken(operatorToken.value());
+            if (auto operatorToken = parseOperator(); operatorToken.has_value()) {
+                addToken(std::move(operatorToken.value()));
                 continue;
             }
 
-            const auto separatorToken = parseSeparator();
-            if (separatorToken.has_value()) {
-                addToken(separatorToken.value());
+            if (auto separatorToken = parseSeparator(); separatorToken.has_value()) {
+                addToken(std::move(separatorToken.value()));
                 continue;
             }
 
@@ -627,25 +635,32 @@ namespace pl::core {
                 if (processToken(&Lexer::parseDirectiveName, directiveName)) {
                     Token::Directive directive = get<Token::Directive>(m_tokens.back().value);
                     if (m_line != line || directive == Token::Directive::Define || directive == Token::Directive::Undef ||
-                         peek(0) == 0  || directive == Token::Directive::IfDef  || directive == Token::Directive::IfNDef ||
-                         directive == Token::Directive::EndIf)
+                        peek(0) == 0  || directive == Token::Directive::IfDef  || directive == Token::Directive::IfNDef ||
+                        directive == Token::Directive::EndIf)
+                    {
                         continue;
-                    if (hasTheLineEnded(peek(0))) {
+                    }
+
+                    if (isEndOfLine(peek(0))) {
                         m_cursor++;
                         continue;
                     }
+
                     auto directiveValue = parseDirectiveValue();
                     if (directiveValue.has_value()) {
-                        addToken(directiveValue.value());
+                        addToken(std::move(directiveValue.value()));
+
                         if (m_line != line || peek(0) == 0)
                             continue;
-                        if (hasTheLineEnded(peek(0))) {
+                        if (isEndOfLine(peek(0))) {
                             m_cursor++;
                             continue;
                         }
+
                         directiveValue = parseDirectiveArgument();
+
                         if (directiveValue.has_value()) {
-                            addToken(directiveValue.value());
+                            addToken(std::move(directiveValue.value()));
                         }
                     }
                     continue;
@@ -654,16 +669,17 @@ namespace pl::core {
 
             // literals
             if (c == '"') {
-                const auto string = parseStringLiteral();
+                auto string = parseStringLiteral();
 
                 if (string.has_value()) {
-                    addToken(string.value());
+                    addToken(std::move(string.value()));
                     continue;
                 }
-            } else if(c == '\'') {
+            } else if (c == '\'') {
                 auto location = this->location();
                 const auto begin = m_cursor;
                 m_cursor++; // skip opening '
+
                 const auto character = parseCharacter();
 
                 if (character.has_value()) {
@@ -674,7 +690,7 @@ namespace pl::core {
                         continue;
                     }
 
-                    if(m_sourceCode[m_cursor] != '\'') {
+                    if (m_sourceCode[m_cursor] != '\'') {
                         m_errorLength = 1;
                         error("Expected closing '");
                         continue;
@@ -698,7 +714,8 @@ namespace pl::core {
         m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
         addToken(makeToken(Separator::EndOfProgram, 0));
 
-        return { m_tokens, collectErrors() };
+        this->m_tokens.shrink_to_fit();
+        return { std::move(m_tokens), collectErrors() };
     }
 
     void Lexer::reset() {
@@ -715,9 +732,9 @@ namespace pl::core {
     }
 
     bool Lexer::processToken(auto parserFunction, const std::string_view& identifier) {
-        const auto token = (this->*parserFunction)(identifier);
+        auto token = (this->*parserFunction)(identifier);
         if (token.has_value()) {
-            m_tokens.emplace_back(token.value());
+            m_tokens.emplace_back(std::move(token.value()));
             m_cursor += identifier.size();
             return true;
         }
@@ -727,9 +744,10 @@ namespace pl::core {
     Location Lexer::location() {
         u32 column = m_cursor - m_lineBegin;
         // There is no newline before the first line so add 1 to the column
-        if(m_line==1) {
+        if (m_line == 1) {
             column += 1;
         }
+
         return Location { m_source, m_line, column, m_errorLength };
     }
 }
