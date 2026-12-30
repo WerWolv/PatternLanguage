@@ -30,15 +30,19 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            auto data = this->getValue().toUnsigned();
-            return Pattern::callUserFormatFunc(this->getValue()).value_or(fmt::format("{:d}", data));
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            return fmt::format("{:d}", value.toUnsigned());
         }
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
-            auto result = fmt::format("{:d}", value.toUnsigned());
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(value, true).value_or(result);
+            return fmt::format("{:d}", value.toUnsigned());
         }
 
         std::vector<u8> getRawBytes() override {

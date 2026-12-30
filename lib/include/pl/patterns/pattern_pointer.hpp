@@ -149,14 +149,18 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            auto data = this->getValue().toSigned();
-            return Pattern::callUserFormatFunc(this->getValue()).value_or(fmt::format("*(0x{0:X})", data));
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            return fmt::format("*(0x{0:X})", value.toSigned());
         }
 
         [[nodiscard]] std::string toString() override {
-            auto result = this->m_pointedAt->toString();
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return this->m_pointedAt->toString();
         }
 
         std::vector<u8> getRawBytes() override {

@@ -159,8 +159,10 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
-            std::string result;
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
 
+            std::string result;
             result += "[ ";
 
             size_t entryCount = 0;
@@ -182,7 +184,7 @@ namespace pl::ptrn {
 
             result += " ]";
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return result;
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override {

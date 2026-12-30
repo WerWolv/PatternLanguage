@@ -59,7 +59,7 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            return fmt::format("{}", this->toString());
+            return this->toString();
         }
 
         static std::string getEnumName(const std::string &typeName, u128 value, const std::map<std::string, EnumValue> &enumValues, u64 bitSize = 128) {
@@ -98,8 +98,11 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
+
             u128 value = this->getValue().toUnsigned();
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(getEnumName(this->getTypeName(), value, m_enumValues, this->getSize() * 8));
+            return getEnumName(this->getTypeName(), value, m_enumValues, this->getSize() * 8);
         }
 
         std::vector<u8> getRawBytes() override {

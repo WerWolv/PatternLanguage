@@ -144,6 +144,9 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
+
             std::string result = this->getFormattedName();
             result += " { ";
 
@@ -162,7 +165,7 @@ namespace pl::ptrn {
 
             result += " }";
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return result;
         }
 
         void sort(const std::function<bool (const Pattern *, const Pattern *)> &comparator) override {

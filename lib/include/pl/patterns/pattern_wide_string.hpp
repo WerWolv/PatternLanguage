@@ -39,6 +39,10 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+
             std::u16string buffer(this->getSize() / sizeof(char16_t), 0x00);
             this->getEvaluator()->readData(this->getOffset(), buffer.data(), this->getSize(), this->getSection());
 
@@ -49,9 +53,7 @@ namespace pl::ptrn {
                 return c == 0x00;
             });
 
-            auto result = wolv::util::utf16ToUtf8(buffer).value_or("???");
-
-            return Pattern::callUserFormatFunc(this->getValue(), true).value_or(result);
+            return wolv::util::utf16ToUtf8(buffer).value_or("???");
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override { return compareCommonProperties<decltype(*this)>(other); }
@@ -67,8 +69,10 @@ namespace pl::ptrn {
                 return "\"\"";
 
             std::string utf8String = this->getValue(size);
+            if (auto result = Pattern::callUserFormatFunc(utf8String); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(utf8String).value_or(fmt::format("\"{0}\" {1}", utf8String, size > this->getSize() ? "(truncated)" : ""));
+            return fmt::format("\"{0}\" {1}", utf8String, size > this->getSize() ? "(truncated)" : "");
         }
 
         [[nodiscard]] std::vector<std::shared_ptr<Pattern>> getEntries() override {

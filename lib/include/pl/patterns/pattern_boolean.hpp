@@ -32,12 +32,17 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            auto value = this->getValue().toUnsigned();
-            if (value == 0)
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            auto number = value.toUnsigned();
+            if (number == 0)
                 return "false";
-            if (value == 1)
+            else if (number == 1)
                 return "true";
-            return "true*";
+            else
+                return "true*";
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override { return compareCommonProperties<decltype(*this)>(other); }
@@ -48,9 +53,10 @@ namespace pl::ptrn {
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
-            auto result = fmt::format("{}", value.toBoolean() ? "true" : "false");
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(value, true).value_or(result);
+            return fmt::format("{}", value.toBoolean() ? "true" : "false");
         }
 
         std::vector<u8> getRawBytes() override {
