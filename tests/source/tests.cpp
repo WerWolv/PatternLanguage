@@ -51,6 +51,7 @@ std::array Tests = {
     TEST(Structs),
     TEST(Unions),
     TEST(Enums),
+    TEST(DuplicateEnumEntry),
     TEST(Literals),
     TEST(Padding),
     TEST(DocComments),

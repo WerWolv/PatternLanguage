@@ -6,6 +6,22 @@
 
 namespace pl::test {
 
+    class TestPatternDuplicateEnumEntry : public TestPattern {
+    public:
+        TestPatternDuplicateEnumEntry(core::Evaluator *evaluator)
+            : TestPattern(evaluator, "DuplicateEnumEntry", Mode::Failing) { }
+
+        [[nodiscard]] std::string getSourceCode() const override {
+            return R"(
+                enum Status : u8 {
+                    Ready = 1,
+                    Busy,
+                    Ready = 3
+                };
+            )";
+        }
+    };
+
     class TestPatternEnums : public TestPattern {
     public:
         TestPatternEnums(core::Evaluator *evaluator) : TestPattern(evaluator, "Enums") {

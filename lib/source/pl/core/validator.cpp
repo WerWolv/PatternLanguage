@@ -9,7 +9,6 @@
 #include <pl/core/ast/ast_node_type_decl.hpp>
 #include <pl/core/ast/ast_node_struct.hpp>
 #include <pl/core/ast/ast_node_union.hpp>
-#include <pl/core/ast/ast_node_enum.hpp>
 #include <pl/core/ast/ast_node_bitfield.hpp>
 #include <pl/core/ast/ast_node_bitfield_field.hpp>
 #include <pl/core/ast/ast_node_conditional_statement.hpp>
@@ -157,14 +156,6 @@ namespace pl::core {
         } else if (const auto bitfieldNode = dynamic_cast<ast::ASTNodeBitfield *>(node); bitfieldNode != nullptr) {
             if (!this->validateNodes(bitfieldNode->getEntries(), false))
                 return false;
-        } else if (const auto enumNode = dynamic_cast<ast::ASTNodeEnum *>(node); enumNode != nullptr) {
-            std::unordered_set<std::string> enumIdentifiers;
-            for (const auto &[name, value] : enumNode->getEntries()) {
-                if (!enumIdentifiers.insert(name).second) {
-                    error("Redeclaration of enum entry '{}'", name);
-                    return false;
-                }
-            }
         } else if (const auto conditionalNode = dynamic_cast<ast::ASTNodeConditionalStatement *>(node); conditionalNode != nullptr) {
             const auto prevIdentifiers = identifiers;
             if (!this->validateNodes(conditionalNode->getTrueBody(), false))
