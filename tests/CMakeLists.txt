@@ -46,6 +46,7 @@ set(AVAILABLE_TESTS
         CustomBuiltInType
         Using
         HeapLifetime
+        StalePatternCount
         Flattening
         ExpressionSemantics
         ControlFlowSemantics
