@@ -210,8 +210,16 @@ namespace pl::core {
 
         m_cursor++; // Skip opening "
 
-        while (m_sourceCode[m_cursor] != '\"') {
-            char c = peek(0);
+        while (true) {
+            const auto start = m_cursor;
+            char c = m_sourceCode[m_cursor];
+            while (c != '"' && c != '\\' && c != '\n' && c != '\r' && c != '\0')
+                c = m_sourceCode[++m_cursor];
+            result.append(m_sourceCode, start, m_cursor - start);
+
+            if (c == '"')
+                break;
+
             if (c == '\n' || c == '\r') {
                 m_errorLength = 1;
                 error("Unexpected newline in string literal");
@@ -226,17 +234,17 @@ namespace pl::core {
                 return std::nullopt;
             }
 
-            auto character = parseCharacter();
-            if (!character.has_value()) {
+            const auto character = parseCharacter(); // Escape sequence
+            if (!character.has_value())
                 return std::nullopt;
-            }
 
-            result += character.value();
+            result += *character;
         }
 
-        m_cursor++;
+        m_cursor++; // Skip closing "
 
-        return makeTokenAt(Literal::makeString(result), location, result.size() + 2);
+        location.length = result.size() + 2;
+        return Token(Token::Type::String, Token::Literal(std::move(result)), location);
     }
 
     std::optional<u128> Lexer::parseInteger(std::string_view literal) {
@@ -436,20 +444,18 @@ namespace pl::core {
     }
 
     std::optional<Token> Lexer::parseOperator() {
-        auto location = this->location();
-        const auto begin = m_cursor;
         const auto &operators = Token::Operators();
-        std::optional<Token> lastMatch = std::nullopt;
+        const auto rest = std::string_view(m_sourceCode).substr(m_cursor);
 
-        for (int i = 1; i <= Operator::maxOperatorLength; ++i) {
-            const auto view = std::string_view { &m_sourceCode[begin], static_cast<size_t>(i) };
-            if (auto operatorToken = operators.find(view); operatorToken != operators.end()) {
-                m_cursor++;
-                lastMatch = operatorToken->second;
+        for (size_t length = std::min<size_t>(Operator::maxOperatorLength, rest.size()); length > 0; length--) {
+            if (const auto it = operators.find(rest.substr(0, length)); it != operators.end()) {
+                auto location = this->location();
+                m_cursor += length;
+                return makeTokenAt(it->second, location, length);
             }
         }
 
-        return lastMatch ? makeTokenAt(lastMatch.value(), location, m_cursor - begin) : lastMatch;
+        return std::nullopt;
     }
 
     std::optional<Token> Lexer::parseSeparator() {
@@ -526,7 +532,7 @@ namespace pl::core {
         this->m_source = source;
 
         this->reset();
-        this->m_tokens.reserve(this->m_sourceCode.size() / 4);
+        this->m_tokens.reserve(this->m_sourceCode.size() / 8);
 
         const size_t end = this->m_sourceCode.size();
 
@@ -615,11 +621,6 @@ namespace pl::core {
                 }
             }
 
-            if (auto operatorToken = parseOperator(); operatorToken.has_value()) {
-                addToken(std::move(operatorToken.value()));
-                continue;
-            }
-
             if (auto separatorToken = parseSeparator(); separatorToken.has_value()) {
                 addToken(std::move(separatorToken.value()));
                 continue;
@@ -702,6 +703,11 @@ namespace pl::core {
                     continue;
                 }
             } else {
+                if (auto operatorToken = parseOperator(); operatorToken.has_value()) {
+                    addToken(std::move(operatorToken.value()));
+                    continue;
+                }
+
                 m_errorLength = 1;
                 error("Unexpected character: {}", c);
                 m_cursor++;
@@ -714,7 +720,6 @@ namespace pl::core {
         m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
         addToken(makeToken(Separator::EndOfProgram, 0));
 
-        this->m_tokens.shrink_to_fit();
         return { std::move(m_tokens), collectErrors() };
     }
 
