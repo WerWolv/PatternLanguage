@@ -23,7 +23,7 @@ namespace pl::lib::libstd::mem {
         if (section == ptrn::Pattern::MainSectionId || ctx->getSections().contains(section))
             return section;
 
-        core::err::E0012.throwError("Invalid section id.", "Only the main section and custom sections can be accessed through std::mem.");
+        ::pl::core::err::E0012.throwError("Invalid section id.", "Only the main section and custom sections can be accessed through std::mem.");
     }
 
     static u64 validateCustomSection(::pl::core::Evaluator *ctx, u64 section) {
@@ -32,7 +32,7 @@ namespace pl::lib::libstd::mem {
         if (ctx->getSections().contains(section))
             return section;
 
-        core::err::E0012.throwError("Invalid section id.", "Only custom sections can be modified through std::mem.");
+        ::pl::core::err::E0012.throwError("Invalid section id.", "Only custom sections can be modified through std::mem.");
     }
 
     static std::optional<i128> findSequence(::pl::core::Evaluator *ctx, u64 occurrenceIndex, u64 offsetFrom, u64 offsetTo, u64 section, const std::vector<u8> &sequence) {
