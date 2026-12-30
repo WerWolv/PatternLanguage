@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(pattern_language_tests)
-set(CMAKE_CXX_STANDARD 23)
 
 
 # Add new tests here #
@@ -21,7 +20,6 @@ set(AVAILABLE_TESTS
         Structs
         Unions
         Enums
-        DuplicateEnumEntry
         Literals
         Padding
         Matching
@@ -83,7 +81,7 @@ set(AVAILABLE_TESTS
         #MultiVarMixRedeclarationFail
         StructMemberRedeclarationFail
         UnionMemberRedeclarationFail
-        #EnumMemberRedeclarationFail
+        EnumMemberRedeclarationFail
         BitfieldMemberRedeclarationFail
         #BitfieldArrayMemberRedeclarationFail
         TemplateParamRedeclarationFail
