@@ -54,16 +54,9 @@ namespace pl::core {
 
         Token makeToken(const Token& token, size_t length = 1);
         static Token makeTokenAt(const Token& token, Location& location, size_t length = 1);
-        void addToken(const Token& token);
-        bool hasTheLineEnded(const char &ch) {
-            if(ch == '\n') {
-                m_longestLineLength = std::max(m_longestLineLength, m_cursor - m_lineBegin);
-                m_line++;
-                m_lineBegin = m_cursor;
-                return true;
-            }
-            return false;
-        }
+        void addToken(Token token);
+        bool isEndOfLine(char c);
+
         std::string m_sourceCode;
         const api::Source* m_source = nullptr;
         std::vector<Token> m_tokens;

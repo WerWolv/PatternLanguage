@@ -1,13 +1,10 @@
 #include <pl/pattern_language.hpp>
-#include <pl/core/parser.hpp>
 #include <pl/cli/helpers/info_utils.hpp>
 
 #include <wolv/io/file.hpp>
 #include <wolv/utils/string.hpp>
 
 #include <CLI/CLI.hpp>
-#include <CLI/App.hpp>
-#include <fmt/format.h>
 
 #include <nlohmann/json.hpp>
 

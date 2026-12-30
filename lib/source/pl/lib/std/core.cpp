@@ -1,16 +1,9 @@
-#include <pl.hpp>
 
 #include <pl/core/token.hpp>
-#include <pl/core/log_console.hpp>
 #include <pl/core/evaluator.hpp>
 #include <pl/lib/std/types.hpp>
 
 #include <pl/patterns/pattern.hpp>
-#include <pl/patterns/pattern_struct.hpp>
-#include <pl/patterns/pattern_union.hpp>
-#include <pl/patterns/pattern_bitfield.hpp>
-#include <pl/patterns/pattern_array_static.hpp>
-#include <pl/patterns/pattern_array_dynamic.hpp>
 #include <pl/patterns/pattern_enum.hpp>
 
 #include <vector>

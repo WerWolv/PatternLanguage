@@ -9,8 +9,6 @@
 #include <pl/core/ast/ast_node_function_definition.hpp>
 #include <pl/core/ast/ast_node_compound_statement.hpp>
 #include <pl/core/ast/ast_node_control_flow_statement.hpp>
-#include <pl/core/ast/ast_node_lvalue_assignment.hpp>
-#include <pl/core/ast/ast_node_literal.hpp>
 #include <pl/core/ast/ast_node_builtin_type.hpp>
 
 #include <pl/patterns/pattern_unsigned.hpp>
@@ -23,7 +21,6 @@
 #include <pl/patterns/pattern_string.hpp>
 #include <pl/patterns/pattern_array_dynamic.hpp>
 #include <pl/patterns/pattern_padding.hpp>
-#include <pl/patterns/pattern_error.hpp>
 
 #include <exception>
 #include <utility>

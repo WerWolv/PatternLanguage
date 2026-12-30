@@ -45,7 +45,7 @@ namespace pl::hlp {
         return bytes;
     }
 
-    inline bool stringEndsWithOneOf(const std::string_view &string, const std::vector<std::string_view> &suffixes) {
+    inline bool stringEndsWithOneOf(const std::string_view &string, const std::initializer_list<std::string_view> &suffixes) {
         return std::ranges::any_of(suffixes, [&string](const std::string_view &suffix) {
             return string.ends_with(suffix);
         });

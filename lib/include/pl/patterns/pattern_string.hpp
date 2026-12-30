@@ -117,9 +117,10 @@ namespace pl::ptrn {
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
-            auto result = value.toString(false);
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(value, true).value_or(result);
+            return value.toString(false);
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override { return compareCommonProperties<decltype(*this)>(other); }

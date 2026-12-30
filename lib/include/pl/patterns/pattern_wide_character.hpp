@@ -27,12 +27,13 @@ namespace pl::ptrn {
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+
             char16_t character = char16_t(value.toUnsigned());
             character = hlp::changeEndianess(character, this->getEndian());
 
-            auto result = wolv::util::utf16ToUtf8(std::u16string(&character, 1)).value_or("???");
-
-            return Pattern::callUserFormatFunc(value, true).value_or(result);
+            return wolv::util::utf16ToUtf8(std::u16string(&character, 1)).value_or("???");
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override { return compareCommonProperties<decltype(*this)>(other); }
@@ -42,7 +43,9 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            return Pattern::callUserFormatFunc(this->getValue()).value_or(fmt::format("'{0}'", this->toString()));
+            if (auto result = Pattern::callUserFormatFunc(this->getValue()); result.has_value())
+                return *result;
+            return fmt::format("'{0}'", this->toString());
         }
 
         std::vector<u8> getRawBytes() override {

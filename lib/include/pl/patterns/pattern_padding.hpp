@@ -31,14 +31,14 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
-            auto result = [this]{
-               if (this->getSize() == 0)
-                   return std::string("null");
-               else
-                   return fmt::format("padding[{}]", this->getSize());
-            }();
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
 
-            return Pattern::callUserFormatFunc(this->getValue(), true).value_or(result);
+            if (this->getSize() == 0)
+                return std::string("null");
+            else
+                return fmt::format("padding[{}]", this->getSize());
         }
 
         std::vector<u8> getRawBytes() override {

@@ -83,6 +83,8 @@ namespace pl::ptrn {
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
 
             std::string result;
             if (this->getSize() == 4)
@@ -90,7 +92,7 @@ namespace pl::ptrn {
             else
                 result = fmt::format("{}", static_cast<double>(value.toFloatingPoint()));
 
-            return Pattern::callUserFormatFunc(value, true).value_or(result);
+            return result;
         }
 
         std::vector<u8> getRawBytes() override {

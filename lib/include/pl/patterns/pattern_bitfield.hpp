@@ -106,14 +106,18 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            auto literal = this->getValue();
-            auto value = literal.toUnsigned();
-            return Pattern::callUserFormatFunc(literal).value_or(fmt::format("{}", value));
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            return fmt::format("{}", value.toUnsigned());
         }
 
         [[nodiscard]] std::string toString() override {
             auto value = this->readValue();
-            return Pattern::callUserFormatFunc(value, true).value_or(fmt::format("{}", value));
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+            return fmt::format("{}", value);
         }
 
         [[nodiscard]] bool isPadding() const override { return this->m_padding; }
@@ -177,8 +181,10 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
-            auto result = fmt::format("{}", this->getValue().toSigned());
-            return Pattern::callUserFormatFunc(this->getValue(), true).value_or(result);
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+            return fmt::format("{}", value.toSigned());
         }
     };
 
@@ -199,10 +205,14 @@ namespace pl::ptrn {
         }
 
         std::string formatDisplayValue() override {
-            auto value = this->getValue().toUnsigned();
-            if (value == 0)
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            auto number = value.toUnsigned();
+            if (number == 0)
                 return "false";
-            else if (value == 1)
+            else if (number == 1)
                 return "true";
             else
                 return "true*";
@@ -210,7 +220,9 @@ namespace pl::ptrn {
 
         [[nodiscard]] std::string toString() override {
             auto value = this->getValue();
-            return Pattern::callUserFormatFunc(value, true).value_or(fmt::format("{}", value.toBoolean() ? "true" : "false"));
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+            return fmt::format("{}", value.toBoolean() ? "true" : "false");
         }
     };
 
@@ -247,13 +259,17 @@ namespace pl::ptrn {
 
         std::string formatDisplayValue() override {
             auto value = this->readValue();
-            auto enumName = PatternEnum::getEnumName(this->getTypeName(), value, this->getEnumValues(), this->getBitSize());
-            return Pattern::callUserFormatFunc(value).value_or(fmt::format("{}", enumName));
+            if (auto result = Pattern::callUserFormatFunc(value); result.has_value())
+                return *result;
+
+            return PatternEnum::getEnumName(this->getTypeName(), value, this->getEnumValues(), this->getBitSize());
         }
 
         [[nodiscard]] std::string toString() override {
-            auto enumName = PatternEnum::getEnumName(this->getTypeName(), this->readValue(), this->getEnumValues(), this->getBitSize());
-            return Pattern::callUserFormatFunc(this->getValue(), true).value_or(enumName);
+            auto value = this->getValue();
+            if (auto result = Pattern::callUserFormatFunc(value, true); result.has_value())
+                return *result;
+            return PatternEnum::getEnumName(this->getTypeName(), this->readValue(), this->getEnumValues(), this->getBitSize());
         }
 
     private:
@@ -431,6 +447,9 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
+
             std::string result;
 
             result += "[ ";
@@ -454,7 +473,7 @@ namespace pl::ptrn {
 
             result += " ]";
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return result;
         }
 
         [[nodiscard]] bool operator==(const Pattern &other) const override {
@@ -680,6 +699,9 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
+
             std::string result = this->getFormattedName();
 
             result += " { ";
@@ -697,10 +719,13 @@ namespace pl::ptrn {
 
             result += " }";
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return result;
         }
 
         std::string formatDisplayValue() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference()); result.has_value())
+                return *result;
+
             std::vector<u8> bytes(this->getSize(), 0);
             this->getEvaluator()->readData(this->getOffset(), bytes.data(), bytes.size(), this->getSection());
 
@@ -731,9 +756,9 @@ namespace pl::ptrn {
             }
 
             if (valueString.size() > 64)
-                return Pattern::callUserFormatFunc(this->reference()).value_or(fmt::format("{{ ... }}", valueString));
+                return "{ ... }";
             else
-                return Pattern::callUserFormatFunc(this->reference()).value_or(fmt::format("{{ {} }}", valueString));
+                return fmt::format("{{ {} }}", valueString);
         }
 
         void setEndian(std::endian endian) override {

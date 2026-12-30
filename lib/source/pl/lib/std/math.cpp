@@ -1,16 +1,10 @@
-#include <numeric>
 
-#include <pl.hpp>
 
 #include <pl/core/token.hpp>
-#include <pl/core/log_console.hpp>
-#include <pl/core/evaluator.hpp>
-#include <pl/patterns/pattern.hpp>
 #include <pl/lib/std/types.hpp>
 
 #include <pl/helpers/buffered_reader.hpp>
 
-#include <random>
 
 namespace pl::lib::libstd::math {
 

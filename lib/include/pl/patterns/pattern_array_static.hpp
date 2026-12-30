@@ -204,6 +204,9 @@ namespace pl::ptrn {
         }
 
         [[nodiscard]] std::string toString() override {
+            if (auto result = Pattern::callUserFormatFunc(this->reference(), true); result.has_value())
+                return *result;
+
             std::string result;
 
             result += "[ ";
@@ -229,7 +232,7 @@ namespace pl::ptrn {
 
             result += " ]";
 
-            return Pattern::callUserFormatFunc(this->reference(), true).value_or(result);
+            return result;
         }
 
         std::vector<u8> getRawBytes() override {
