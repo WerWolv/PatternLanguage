@@ -81,7 +81,7 @@ set(AVAILABLE_TESTS
         #MultiVarMixRedeclarationFail
         StructMemberRedeclarationFail
         UnionMemberRedeclarationFail
-        #EnumMemberRedeclarationFail
+        EnumMemberRedeclarationFail
         BitfieldMemberRedeclarationFail
         #BitfieldArrayMemberRedeclarationFail
         TemplateParamRedeclarationFail

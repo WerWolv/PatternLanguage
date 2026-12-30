@@ -125,7 +125,7 @@ std::array Tests = {
 //    TEST(MultiVarMixRedeclarationFail),
     TEST(StructMemberRedeclarationFail),
     TEST(UnionMemberRedeclarationFail),
-//    TEST(EnumMemberRedeclarationFail),
+    TEST(EnumMemberRedeclarationFail),
     TEST(BitfieldMemberRedeclarationFail),
 //    TEST(BitfieldArrayMemberRedeclarationFail),
     TEST(TemplateParamRedeclarationFail),

@@ -2136,6 +2136,11 @@ namespace pl::core {
             hlp::safe_unique_ptr<ast::ASTNode> enumValue;
             std::string name;
 
+            if (peek(tkn::Literal::Identifier) && enumNode->getEntries().contains(getValue<Token::Identifier>(0).get())) {
+                error("Redeclaration of enum entry '{}'", getValue<Token::Identifier>(0).get());
+                return nullptr;
+            }
+
             if (sequence(tkn::Literal::Identifier, tkn::Operator::Assign)) {
                 name  = getValue<Token::Identifier>(-2).get();
                 auto identifier = std::get_if<Token::Identifier>(&((m_curr[-2]).value));

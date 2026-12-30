@@ -196,16 +196,16 @@ namespace pl::test {
                 };
             )") { }
     };
-//    class TestPatternEnumMemberRedeclarationFail: public TestPatternFailingSemantic {
-//    public:
-//        TestPatternEnumMemberRedeclarationFail(core::Evaluator *evaluator)
-//        : TestPatternFailingSemantic(evaluator, "EnumMemberRedeclarationFail", R"(
-//                enum E : u8 {
-//                    a = 1,
-//                    a = 2,
-//                };
-//            )") { }
-//    };
+    class TestPatternEnumMemberRedeclarationFail: public TestPatternFailingSemantic {
+    public:
+        TestPatternEnumMemberRedeclarationFail(core::Evaluator *evaluator)
+        : TestPatternFailingSemantic(evaluator, "EnumMemberRedeclarationFail", R"(
+                enum E : u8 {
+                    a = 1,
+                    a = 2,
+                };
+            )") { }
+    };
     class TestPatternBitfieldMemberRedeclarationFail: public TestPatternFailingSemantic {
     public:
         TestPatternBitfieldMemberRedeclarationFail(core::Evaluator *evaluator)
