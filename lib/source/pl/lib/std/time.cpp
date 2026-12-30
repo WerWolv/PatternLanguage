@@ -49,7 +49,7 @@ namespace pl::lib::libstd::time {
         return tm;
     }
 
-    static std::optional<std::time_t> getTimeT(const core::Token::Literal &literal) {
+    static std::optional<std::time_t> getTimeT(const ::pl::core::Token::Literal &literal) {
         if (literal.isFloatingPoint()) {
             const auto value = literal.toFloatingPoint();
             if (!std::isfinite(value))
@@ -83,7 +83,7 @@ namespace pl::lib::libstd::time {
         return static_cast<std::time_t>(value);
     }
 
-    static core::Token::Literal fromTimeT(std::time_t time) {
+    static ::pl::core::Token::Literal fromTimeT(std::time_t time) {
         if constexpr (std::numeric_limits<std::time_t>::is_signed)
             return i128(time);
         else
