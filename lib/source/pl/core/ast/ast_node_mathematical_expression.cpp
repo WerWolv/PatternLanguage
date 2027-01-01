@@ -147,8 +147,12 @@ namespace pl::core::ast {
                        if (static_cast<i128>(right) < 0)
                            err::E0002.throwError("Cannot repeat string a negative number of times.", { }, this->getLocation());
 
+                       const auto limit = evaluator->getArrayLimit();
+                       if (!left.empty() && right > limit / left.size())
+                           err::E0007.throwError(fmt::format("Repeated string length exceeded set limit of {}.", limit), "If this is intended, try increasing the limit using '#pragma array_limit <new_limit>'.", this->getLocation());
+
                        std::string result;
-                       for (u128 i = 0; i < static_cast<u128>(right); i++)
+                       for (u128 i = 0; !left.empty() && i < static_cast<u128>(right); i++)
                            result += left;
                        return new ASTNodeLiteral(result);
                    }
