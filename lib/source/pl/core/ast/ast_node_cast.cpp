@@ -5,6 +5,7 @@
 #include <pl/core/evaluator.hpp>
 #include <pl/patterns/pattern.hpp>
 
+#include <algorithm>
 #include <bit>
 
 namespace pl::core::ast {
@@ -43,11 +44,18 @@ namespace pl::core::ast {
                 if (Token::isUnsigned(type)) {
                     if (value.size() > sizeof(u128))
                         err::E0004.throwError(fmt::format("Cannot cast value of type 'str' of size {} to type '{}' of size {}.", value.size(), Token::getTypeName(type), Token::getTypeSize(type)), {}, this->getLocation());
-                    u128 result = 0;
-                    std::memcpy(&result, value.data(), value.size());
 
-                    auto endianAdjustedValue = changeEndianess(evaluator, result & hlp::bitmask(Token::getTypeSize(type) * 8), value.size(), typePattern->getEndian());
-                    return new ASTNodeLiteral(endianAdjustedValue);
+                    const auto byteCount = std::min<size_t>(value.size(), Token::getTypeSize(type));
+                    u128 result = 0;
+                    if (typePattern->getEndian() == std::endian::big) {
+                        for (size_t i = 0; i < byteCount; i++)
+                            result = (result << 8) | static_cast<u8>(value[i]);
+                    } else {
+                        for (size_t i = 0; i < byteCount; i++)
+                            result |= u128(static_cast<u8>(value[i])) << (i * 8);
+                    }
+
+                    return new ASTNodeLiteral(result);
                 } else
                     err::E0004.throwError(fmt::format("Cannot cast value of type 'str' to type '{}'.", Token::getTypeName(type)), {}, this->getLocation());
             },
