@@ -3,6 +3,7 @@
 #include <atomic>
 #include <bit>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@
 #include <pl/core/resolver.hpp>
 #include <pl/core/resolvers.hpp>
 #include <pl/core/parser_manager.hpp>
+#include <pl/core/string_encoding_region.hpp>
 
 #include <pl/helpers/types.hpp>
 
@@ -315,6 +317,22 @@ namespace pl {
          */
         [[nodiscard]] std::vector<ptrn::Pattern *> getPatternsAtAddress(u64 address, u64 section = 0x00) const;
 
+        /**
+         * @brief Gets a snapshot of what encoding every string pattern resolved to on the last
+         * successful run. Unlike the pattern tree itself, this is safe to read from any thread.
+         * @return The snapshot. Never null; empty before the first successful run.
+         */
+        [[nodiscard]] std::shared_ptr<const std::vector<core::StringEncodingRegion>> getStringEncodingRegions() const;
+
+        /**
+         * @brief Looks up the encoding a string pattern at an exact address and size resolved to
+         * @param address Address to check
+         * @param size Size to check
+         * @param section Section id
+         * @return The encoding name, or std::nullopt if no string pattern matches exactly
+         */
+        [[nodiscard]] std::optional<std::string> findStringEncoding(u64 address, u64 size, u64 section = 0x00) const;
+
 
         /**
          * @brief Get the colors of all patterns that overlap with the given address
@@ -456,6 +474,14 @@ namespace pl {
 
     private:
         void flattenPatterns();
+        void buildStringEncodingRegions();
+
+        /**
+         * @brief Replaces the string encoding snapshot
+         * @param regions The new snapshot
+         * @note libc++ has no std::atomic<std::shared_ptr>, so a mutex guards the pointer.
+         */
+        void setStringEncodingRegions(std::shared_ptr<const std::vector<core::StringEncodingRegion>> regions);
 
     private:
         Internals m_internals;
@@ -473,6 +499,9 @@ namespace pl {
         std::atomic<bool> m_flattenedPatternsValid = false;
         std::map<u64, wolv::container::IntervalTree<ptrn::Pattern*, u64, 8>> m_flattenedPatterns;
         std::thread m_flattenThread;
+        std::shared_ptr<const std::vector<core::StringEncodingRegion>> m_stringEncodingRegions
+            = std::make_shared<const std::vector<core::StringEncodingRegion>>();
+        mutable std::mutex m_stringEncodingRegionsMutex;
         std::vector<std::function<void(PatternLanguage&)>> m_cleanupCallbacks;
         std::vector<std::shared_ptr<core::ast::ASTNode>> m_currAST;
 

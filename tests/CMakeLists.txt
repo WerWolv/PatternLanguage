@@ -73,6 +73,7 @@ set(AVAILABLE_TESTS
         InVariableDefault
         InVariableOverride
         SetEntriesSortedConsistency
+        StringEncodingRegions
         VarRedeclarationFail
         #VarRedeclarationInFuncFail
         ArrayVarRedeclarationFail

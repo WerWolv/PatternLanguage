@@ -11,11 +11,15 @@
 
 #include <pl/patterns/pattern.hpp>
 #include <pl/patterns/pattern_array_static.hpp>
+#include <pl/patterns/pattern_string.hpp>
 
 #include <pl/lib/std/libstd.hpp>
 
 #include <wolv/io/fs.hpp>
 #include <wolv/io/file.hpp>
+
+#include <algorithm>
+#include <functional>
 
 namespace pl {
 
@@ -81,6 +85,7 @@ namespace pl {
 
         this->m_patterns            = std::move(other.m_patterns);
         this->m_flattenedPatterns   = std::move(other.m_flattenedPatterns);
+        this->setStringEncodingRegions(other.getStringEncodingRegions());
         this->m_cleanupCallbacks    = std::move(other.m_cleanupCallbacks);
         this->m_currAST             = std::move(other.m_currAST);
 
@@ -325,6 +330,7 @@ namespace pl {
             this->reset();
         } else {
             this->flattenPatterns();
+            this->buildStringEncodingRegions();
             this->m_patternsValid = true;
         }
 
@@ -536,6 +542,7 @@ namespace pl {
         this->m_patterns.clear();
         this->m_flattenedPatterns.clear();
         this->m_flattenedPatternsValid = false;
+        this->setStringEncodingRegions(std::make_shared<const std::vector<core::StringEncodingRegion>>());
 
         this->m_currError.reset();
         this->m_compileErrors.clear();
@@ -627,6 +634,87 @@ namespace pl {
                 }
             }
         }
+    }
+
+    void PatternLanguage::buildStringEncodingRegions() {
+        auto regions = std::make_shared<std::vector<core::StringEncodingRegion>>();
+
+        std::function<bool(ptrn::Pattern*)> containsString = [&](ptrn::Pattern *pattern) {
+            if (dynamic_cast<ptrn::PatternString*>(pattern) != nullptr)
+                return true;
+
+            auto iterable = dynamic_cast<ptrn::IIterable*>(pattern);
+            if (iterable == nullptr)
+                return false;
+
+            return std::ranges::any_of(iterable->getEntries(), [&](const std::shared_ptr<ptrn::Pattern> &entry) {
+                return containsString(entry.get());
+            });
+        };
+
+        std::function<void(ptrn::Pattern*)> walk = [&](ptrn::Pattern *pattern) {
+            if (this->m_aborted)
+                return;
+
+            if (auto string = dynamic_cast<ptrn::PatternString*>(pattern)) {
+                if (auto encoding = string->getEncodingName(); !encoding.empty())
+                    regions->push_back({ pattern->getSection(), pattern->getOffset(), pattern->getSize(), std::move(encoding) });
+            }
+
+            auto iterable = dynamic_cast<ptrn::IIterable*>(pattern);
+            if (iterable == nullptr)
+                return;
+
+            // A static array repeats one template, so a template without strings ends the walk.
+            if (auto staticArray = dynamic_cast<ptrn::PatternArrayStatic*>(pattern); staticArray != nullptr) {
+                if (staticArray->getEntryCount() == 0 || !containsString(staticArray->getEntry(0).get()))
+                    return;
+            }
+
+            iterable->forEachEntry(0, iterable->getEntryCount(), [&](u64, const std::shared_ptr<ptrn::Pattern> &entry) {
+                walk(entry.get());
+            });
+        };
+
+        for (const auto &[section, patterns] : this->m_patterns) {
+            for (const auto &pattern : patterns) {
+                if (this->m_aborted)
+                    return;
+
+                walk(pattern.get());
+            }
+        }
+
+        std::ranges::stable_sort(*regions, {}, [](const core::StringEncodingRegion &region) {
+            return std::pair{ region.section, region.address };
+        });
+
+        this->setStringEncodingRegions(std::move(regions));
+    }
+
+    void PatternLanguage::setStringEncodingRegions(std::shared_ptr<const std::vector<core::StringEncodingRegion>> regions) {
+        std::scoped_lock lock(this->m_stringEncodingRegionsMutex);
+        this->m_stringEncodingRegions = std::move(regions);
+    }
+
+    std::shared_ptr<const std::vector<core::StringEncodingRegion>> PatternLanguage::getStringEncodingRegions() const {
+        std::scoped_lock lock(this->m_stringEncodingRegionsMutex);
+        return this->m_stringEncodingRegions;
+    }
+
+    std::optional<std::string> PatternLanguage::findStringEncoding(u64 address, u64 size, u64 section) const {
+        auto regions = this->getStringEncodingRegions();
+
+        // Union members can share an address, so check every region there for the size.
+        const auto sameAddress = std::ranges::equal_range(*regions, std::pair{ section, address }, {}, [](const core::StringEncodingRegion &region) {
+            return std::pair{ region.section, region.address };
+        });
+
+        const auto it = std::ranges::find(sameAddress, size, &core::StringEncodingRegion::size);
+        if (it == sameAddress.end())
+            return std::nullopt;
+
+        return it->encoding;
     }
 
     std::vector<ptrn::Pattern *> PatternLanguage::getPatternsAtAddress(u64 address, u64 section) const {
